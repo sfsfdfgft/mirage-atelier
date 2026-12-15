@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mirage Atelier — The Twin Galleries</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2712%27 fill=%27none%27 stroke=%27%23c9a45c%27 stroke-width=%274%27/%3E%3C/svg%3E">
+<style>
+  :root{
+    --ink:#171208; --wall:#1c150e; --wall2:#241a10;
+    --gold:#c9a45c; --gold-bright:#eed9a4; --gold-dim:#8a6f3c;
+    --cream:#f3e7cf; --cream-dim:#cdbb96; --red:#d64541; --teal:#3fa7a0;
+    --plaque:linear-gradient(180deg,#3a2b18,#2a1e10 55%,#20160b);
+    --serif:Georgia,'Iowan Old Style','Times New Roman',serif;
+    --sans:'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:var(--sans); color:var(--cream); overflow:hidden;
+    background:
+      radial-gradient(1100px 520px at 50% -8%, rgba(238,217,164,.14), transparent 60%),
+      radial-gradient(900px 700px at 12% 110%, rgba(63,167,160,.07), transparent 60%),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.014) 0 2px, transparent 2px 90px),
+      linear-gradient(180deg,var(--wall2),var(--wall) 40%,#120d07);
+    user-select:none; -webkit-user-select:none;
+  }
+  #app{width:1280px;height:800px;margin:0 auto;position:relative;padding:14px 22px 10px;
+       display:flex;flex-direction:column;gap:10px}
+  /* ---------- HUD ---------- */
+  #hud{display:flex;align-items:stretch;gap:12px;height:86px}
+  .plaque{
+    background:var(--plaque); border:1px solid var(--gold-dim); border-radius:8px;
+    box-shadow:inset 0 1px 0 rgba(238,217,164,.25), inset 0 -8px 18px rgba(0,0,0,.45), 0 4px 14px rgba(0,0,0,.5);
+    padding:8px 16px; display:flex; flex-direction:column; justify-content:center;
+  }
+  #brand{min-width:292px}
+  #brand h1{font-family:var(--serif);font-size:22px;letter-spacing:2.6px;font-weight:600;color:var(--gold-bright);
+            text-shadow:0 1px 0 #000,0 0 18px rgba(238,217,164,.25);white-space:nowrap}
+  #brand .sub{font-size:11px;letter-spacing:2.6px;color:var(--cream-dim);text-transform:uppercase;margin-top:3px;white-space:nowrap}
+  #brand .sub b{color:var(--cream);font-weight:600}
+  #counter{flex:0 0 210px;align-items:center;text-align:center;position:relative}
+  #counter .num{font-family:var(--serif);font-size:46px;line-height:.95;color:#fff3d6;
+                text-shadow:0 2px 0 #000,0 0 26px rgba(238,217,164,.45)}
+  #counter .num small{font-size:21px;letter-spacing:4px;color:var(--gold-bright);margin-left:8px}
+  #counter .cap{font-size:10px;letter-spacing:3px;color:var(--cream-dim);text-transform:uppercase;margin-top:2px}
+  #counter.bump .num{animation:bump .45s ease}
+  @keyframes bump{35%{transform:scale(1.16)}}
+  #stats{flex:1;gap:5px}
+  #stats .row{display:flex;align-items:center;gap:12px}
+  .stat{display:flex;flex-direction:column;min-width:58px}
+  .stat .k{font-size:9.5px;letter-spacing:2.4px;color:var(--cream-dim);text-transform:uppercase}
+  .stat .v{font-family:var(--serif);font-size:23px;color:#fff3d6;line-height:1.05}
+  .stat .v.warn{color:#ff9d8a}
+  #combo{color:var(--teal)}
+  #timerbar{height:8px;border-radius:5px;background:#120d07;border:1px solid rgba(201,164,92,.45);overflow:hidden}
+  #timerfill{height:100%;width:100%;border-radius:5px;
+    background:linear-gradient(90deg,#8a6f3c,var(--gold) 55%,var(--gold-bright));transition:width .2s linear}
+  #timerfill.low{background:linear-gradient(90deg,#7c2d26,var(--red),#ff9d8a)}
+  #controls{display:flex;gap:6px;align-items:center}
+  button{
+    font-family:var(--sans);cursor:pointer;color:var(--cream);
+    background:linear-gradient(180deg,#4a3820,#33260f);border:1px solid var(--gold-dim);border-radius:7px;
+    padding:8px 10px;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;
+    box-shadow:inset 0 1px 0 rgba(238,217,164,.3),0 3px 8px rgba(0,0,0,.45);
+  }
+  button:hover{border-color:var(--gold);color:#fff3d6}
+  button:active{transform:translateY(1px)}
+  button:disabled{opacity:.38;cursor:default;transform:none}
+  button.primary{background:linear-gradient(180deg,#d8b96e,#a97f3d);color:#241a08;font-weight:700;border-color:#eed9a4}
+  button .key{opacity:.65;font-size:10px;margin-left:5px;letter-spacing:0}
+  /* ---------- Panels ---------- */
+  #stage{display:flex;align-items:flex-start;justify-content:center;gap:0;position:relative}
+  .frame{
+    padding:13px 13px 30px;position:relative;border-radius:6px;
+    background:
+      linear-gradient(135deg,#6e5326,#3d2c12 30%,#7d6130 52%,#33250e 78%,#5d4620);
+    box-shadow:0 14px 34px rgba(0,0,0,.65), inset 0 1px 0 rgba(238,217,164,.55), inset 0 0 0 2px rgba(0,0,0,.35);
+  }
+  .frame::before{content:"";position:absolute;inset:6px;border:1px solid rgba(238,217,164,.5);border-radius:4px;pointer-events:none}
+  .frame canvas{display:block;width:570px;height:540px;border-radius:2px;background:#222;cursor:crosshair;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.6)}
+  .frame .plate{
+    position:absolute;left:50%;transform:translateX(-50%);bottom:5px;white-space:nowrap;
+    font-family:var(--serif);font-size:12.5px;letter-spacing:3px;color:#2a1e08;
+    background:linear-gradient(180deg,#e8d096,#b8934f);padding:2px 16px;border-radius:3px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 1px 3px rgba(0,0,0,.5)}
+  .frame.shake{animation:shake .38s ease}
+  @keyframes shake{20%{transform:translateX(-6px)}45%{transform:translateX(5px)}70%{transform:translateX(-3px)}}
+  #divider{width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;align-self:stretch;gap:10px}
+  #divider .line{flex:1;width:1px;background:linear-gradient(180deg,transparent,var(--gold-dim),transparent)}
+  #divider .medal{
+    width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-family:var(--serif);font-size:17px;color:#241a08;font-weight:700;
+    background:radial-gradient(circle at 35% 30%,#f4e3b2,#c9a45c 60%,#8a6f3c);
+    box-shadow:0 3px 10px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.7)}
+  /* ---------- Bottom strip ---------- */
+  #bottom{display:flex;align-items:center;gap:14px;height:56px}
+  #toast{flex:1;font-family:var(--serif);font-size:17.5px;font-style:italic;color:var(--cream);
+         letter-spacing:.4px;min-height:24px;text-shadow:0 1px 2px #000}
+  #toast b{color:var(--gold-bright);font-style:normal}
+  #toast .bad{color:#ff9d8a}
+  #pips{display:flex;gap:6px;align-items:center}
+  #pips .pip{width:15px;height:15px;border-radius:50%;border:2px solid var(--gold-dim);
+             background:rgba(0,0,0,.35);transition:all .25s}
+  #pips .pip.on{background:radial-gradient(circle at 35% 30%,#fff3d6,var(--gold) 65%,#8a6f3c);
+                border-color:var(--gold-bright);box-shadow:0 0 9px rgba(238,217,164,.65)}
+  #keys-hint{font-size:11px;color:var(--cream-dim);letter-spacing:.6px;white-space:nowrap}
+  #keys-hint b{color:var(--cream);font-weight:600}
+  /* ---------- Overlays ---------- */
+  .overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:20;
+           background:rgba(10,7,4,.62);backdrop-filter:blur(2.5px)}
+  .overlay.show{display:flex}
+  .card{
+    background:linear-gradient(180deg,#2e2113,#1f1509);border:1px solid var(--gold);border-radius:12px;
+    box-shadow:0 24px 60px rgba(0,0,0,.75), inset 0 1px 0 rgba(238,217,164,.35);
+    padding:30px 40px;text-align:center;max-width:760px}
+  .card h2{font-family:var(--serif);font-size:34px;letter-spacing:3px;color:var(--gold-bright);font-weight:600}
+  .card h3{font-family:var(--serif);font-size:19px;letter-spacing:2px;color:var(--cream);font-weight:500;margin-top:4px}
+  .card p{color:var(--cream-dim);font-size:14.5px;line-height:1.55;margin-top:12px}
+  .card .btnrow{display:flex;gap:10px;justify-content:center;margin-top:22px;flex-wrap:wrap}
+  .card .btnrow button{padding:12px 22px;font-size:14px}
+  #stars{font-size:54px;letter-spacing:14px;color:#4a3a1e;margin-top:8px;text-shadow:0 2px 0 #000}
+  #stars .lit{color:var(--gold-bright);text-shadow:0 0 22px rgba(238,217,164,.8),0 2px 0 #000}
+  #breakdown{margin:16px auto 0;border-collapse:collapse;font-size:15px;min-width:340px}
+  #breakdown td{padding:5px 14px;color:var(--cream-dim);text-align:left}
+  #breakdown td:last-child{text-align:right;color:var(--cream);font-family:var(--serif);font-size:17px}
+  #breakdown tr.total td{border-top:1px solid var(--gold-dim);color:var(--gold-bright);font-weight:700}
+  /* Title / level select */
+  #screen-title{background:radial-gradient(1000px 560px at 50% 0%,rgba(238,217,164,.13),transparent 60%),
+                         linear-gradient(180deg,#1a120a,#100b06);backdrop-filter:none}
+  #title-inner{width:1180px;text-align:center;padding-top:6px}
+  #title-inner .over{font-size:12px;letter-spacing:6px;color:var(--cream-dim);text-transform:uppercase}
+  #title-inner h1{font-family:var(--serif);font-size:58px;letter-spacing:9px;color:var(--gold-bright);font-weight:600;
+                  text-shadow:0 2px 0 #000,0 0 34px rgba(238,217,164,.35);margin-top:2px}
+  #title-inner .tag{font-family:var(--serif);font-style:italic;font-size:17px;color:var(--cream);margin-top:4px}
+  #title-inner .rule{width:420px;height:1px;margin:14px auto 16px;
+    background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+  #rooms{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .room{position:relative;border:1px solid var(--gold-dim);border-radius:8px;overflow:hidden;cursor:pointer;
+        background:#241a10;text-align:left;padding:0;box-shadow:0 8px 22px rgba(0,0,0,.55)}
+  .room:hover{border-color:var(--gold-bright)}
+  .room canvas{display:block;width:100%;height:158px}
+  .room .meta{padding:8px 12px 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .room .name{font-family:var(--serif);font-size:16.5px;color:var(--cream);letter-spacing:.6px}
+  .room .no{font-size:10px;letter-spacing:2.4px;color:var(--cream-dim);text-transform:uppercase}
+  .room .stars{color:var(--gold-bright);font-size:14px;letter-spacing:2px;white-space:nowrap}
+  .room .stars .dim{color:#4a3a1e}
+  .room .lock{position:absolute;inset:0;background:rgba(10,7,4,.66);display:flex;flex-direction:column;gap:6px;
+              align-items:center;justify-content:center;color:var(--cream-dim);font-size:12px;letter-spacing:2.5px;
+              text-transform:uppercase}
+  .room .lock .big{font-size:30px;color:var(--gold)}
+  .room.locked{cursor:default}
+  #title-foot{margin-top:16px;display:flex;gap:12px;justify-content:center;align-items:center}
+  #title-foot .note{font-size:12px;color:var(--cream-dim);letter-spacing:.5px}
+  .how-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 30px;text-align:left;margin-top:16px;font-size:14px;color:var(--cream-dim)}
+  .how-grid b{color:var(--cream)}
+  kbd{background:#120d07;border:1px solid var(--gold-dim);border-bottom-width:2px;border-radius:4px;
+      padding:0 6px;font-family:var(--sans);font-size:12px;color:var(--gold-bright)}
+  #confetti{position:absolute;inset:0;pointer-events:none;z-index:15}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div class="plaque" id="brand">
+      <h1>MIRAGE ATELIER</h1>
+      <div class="sub">Room <b id="room-no">I</b> · <b id="room-name">Dawn Harbour</b></div>
+    </div>
+    <div class="plaque" id="counter">
+      <div class="num"><span id="left-num">7</span><small>LEFT</small></div>
+      <div class="cap">still hiding</div>
+    </div>
+    <div class="plaque" id="stats">
+      <div class="row">
+        <div class="stat"><span class="k">Score</span><span class="v" id="score">0</span></div>
+        <div class="stat"><span class="k">Combo</span><span class="v" id="combo">×1</span></div>
+        <div class="stat"><span class="k">Time</span><span class="v" id="clock">3:00</span></div>
+        <div class="stat"><span class="k">Mistakes</span><span class="v" id="mistakes">0</span></div>
+        <div id="controls">
+          <button id="btn-hint">Hint · <span id="hints-left">3</span><span class="key">H</span></button>
+          <button id="btn-lens">Lens<span class="key">L</span></button>
+          <button id="btn-pause">Pause<span class="key">P</span></button>
+          <button id="btn-rooms">Rooms<span class="key">Esc</span></button>
+        </div>
+      </div>
+      <div id="timerbar"><div id="timerfill"></div></div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <div class="frame" id="frame-l">
+      <canvas id="panel-l" width="1140" height="1080"></canvas>
+      <div class="plate">THE ORIGINAL</div>
+    </div>
+    <div id="divider"><div class="line"></div><div class="medal">≠</div><div class="line"></div></div>
+    <div class="frame" id="frame-r">
+      <canvas id="panel-r" width="1140" height="1080"></canvas>
+      <div class="plate">THE TWIN</div>
+    </div>
+  </main>
+
+  <footer id="bottom">
+    <div id="toast">Two paintings, almost alike. Click every place where the twin betrays itself.</div>
+    <div id="pips"></div>
+    <div id="keys-hint"><b>Click</b> mark · <b>Arrows+Enter</b> keyboard · <b>Tab</b> switch side · <b>R</b> restart · <b>M</b> sound</div>
+  </footer>
+
+  <canvas id="confetti" width="1280" height="800"></canvas>
+
+  <!-- Title / rooms -->
+  <section class="overlay" id="screen-title">
+    <div id="title-inner">
+      <div class="over">The Twin Galleries present</div>
+      <h1>MIRAGE ATELIER</h1>
+      <div class="tag">Eight rooms of paintings, each hung beside its almost-perfect twin. Find where they differ.</div>
+      <div class="rule"></div>
+      <div id="rooms"></div>
+      <div id="title-foot">
+        <button id="btn-how" class="primary">How to play</button>
+        <button id="btn-sound">Sound: on</button>
+        <span class="note" id="title-note">Click either painting to mark a difference. Wrong marks cost 5 seconds.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- How to play -->
+  <section class="overlay" id="screen-how">
+    <div class="card" style="max-width:680px">
+      <h2>HOW TO PLAY</h2>
+      <p>Each room hangs an original beside its twin. The twin hides a handful of quiet
+         betrayals — a colour swapped, a lantern lit, a boat that was never there.
+         Mark them all before the gallery clock runs out.</p>
+      <div class="how-grid">
+        <div><b>Click</b> either painting to mark a spot</div>
+        <div><b>Wrong mark</b> −5 seconds, −50 points, combo lost</div>
+        <div><b>Hint</b> (3 per room) rings the neighbourhood of one secret, −150</div>
+        <div><b>Lens</b> magnifies wherever your cursor rests</div>
+        <div><kbd>←↑↓→</kbd> move the crosshair, <kbd>Enter</kbd> mark</div>
+        <div><kbd>Tab</kbd> switch painting · <kbd>H</kbd> hint · <kbd>P</kbd> pause</div>
+        <div><kbd>R</kbd> restart room · <kbd>Esc</kbd> rooms · <kbd>M</kbd> mute</div>
+        <div><b>Stars</b> reward few mistakes and unused hints</div>
+      </div>
+      <div class="btnrow"><button class="primary" id="btn-how-close">Back to the gallery</button></div>
+    </div>
+  </section>
+
+  <!-- Pause -->
+  <section class="overlay" id="screen-pause">
+    <div class="card">
+      <h2>PAUSED</h2>
+      <p>The gallery holds its breath. The clock is stopped.</p>
+      <div class="btnrow">
+        <button class="primary" id="btn-resume">Resume</button>
+        <button id="btn-restart-p">Restart room</button>
+        <button id="btn-rooms-p">All rooms</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- End of room -->
+  <section class="overlay" id="screen-end">
+    <div class="card" style="min-width:520px">
+      <h2 id="end-title">ROOM COMPLETE</h2>
+      <h3 id="end-sub">Dawn Harbour</h3>
+      <div id="stars"></div>
+      <table id="breakdown"></table>
+      <div class="btnrow">
+        <button class="primary" id="btn-next">Next room →</button>
+        <button id="btn-replay">Replay</button>
+        <button id="btn-rooms-e">All rooms</button>
+      </div>
+    </div>
+  </section>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
